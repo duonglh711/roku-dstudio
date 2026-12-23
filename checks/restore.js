@@ -141,7 +141,7 @@ try {
   await profile.click('[data-open="settings"]');
   assert.equal(await profile.title(), "Roku DStudio");
   assert.equal(await profile.textContent(".brand"), "Roku DStudio");
-  assert.equal(await profile.textContent("#settings .credit span"), "duonglh711 - Le Hoang Duong");
+  assert.equal(await profile.textContent("#settings .credit span"), "duonglh711 - Duong Le");
   const defaultFolder = join(paths.downloads, "Captures");
   await mkdir("artifacts/check", { recursive: true });
   for (const width of [1512, 320]) {

@@ -53,6 +53,23 @@ Run the packaging command on the target operating system after installing the de
 
 Packaged builds include the runtime. End users do not need a separate Node.js installation. For distribution, see Electron's [code signing and macOS notarization guide](https://www.electronjs.org/docs/latest/tutorial/code-signing).
 
+## Publish a desktop release
+
+The [Desktop release workflow](../.github/workflows/release.yml) runs when a pull request is merged into `main`. Closing a PR without merging or pushing directly to `main` skips publication. Once the workflow is on `main`, you can also select **Actions → Desktop release → Run workflow → main** to publish the current commit.
+
+The workflow queues releases and builds the exact merged commit. Windows and macOS runners each run the tests and build their installer. Once both succeed, the publishing job creates a tag and a [GitHub Release](https://github.com/duonglh711/roku-dstudio/releases) with generated notes, the Windows installer, the universal Mac disk image and `SHA256SUMS.txt`.
+
+| Situation | Result |
+| --- | --- |
+| No stable tags exist | The first tag uses the version in `package.json`, initially `v0.1.0`. |
+| The highest stable tag is `v0.1.9` | The next merge publishes `v0.1.10`. Only tags of the form `vX.Y.Z` count. |
+| A PR raises the package version above all stable tags | The release uses that version. For a minor or major release, update `package.json` and `package-lock.json` together in the PR. |
+| The commit already has a stable tag | The workflow skips both builds and publication. |
+
+The runner sets the app version in its temporary checkout, so automatic patch releases leave the repository files unchanged. If a build fails, fix the cause or choose **Re-run all jobs** for a transient failure. A failed build creates no tag.
+
+GitHub Actions must be enabled. Only the publishing job requests `contents: write` for the built-in `GITHUB_TOKEN`. Repository rules must allow it to create `v*` tags and releases. No personal access token is needed. The workflow does not configure publisher certificates or Apple notarization.
+
 ## Local data
 
 DStudio keeps a settings file for the current OS user.

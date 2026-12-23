@@ -15,7 +15,7 @@
     "dist:win": "electron-builder --win nsis --x64 --arm64 --publish never",
     "dist:mac": "electron-builder --mac dmg --universal --publish never",
     "scenario": "electron . --scenario",
-    "test": "node --test test/roku.test.js test/desktop.test.js"
+    "test": "node --test test/roku.test.js test/desktop.test.js test/release.test.js"
   },
   "devDependencies": {
     "electron": "45.8.2",
@@ -25,6 +25,8 @@
     "appId": "com.duonglh711.rokudstudio",
     "files": ["LICENSE", "desktop/*.js", "desktop/preload.cjs", "desktop/mark.png", "renderer/**/*", "roku/*.js"],
     "win": { "icon": "renderer/mark.svg" },
+    "nsis": { "artifactName": "Roku-DStudio-${version}-Windows.exe" },
+    "dmg": { "artifactName": "Roku-DStudio-${version}-macOS-universal.dmg" },
     "mac": {
       "icon": "renderer/mark.svg",
       "category": "public.app-category.developer-tools",

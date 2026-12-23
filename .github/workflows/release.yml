@@ -1,0 +1,128 @@
+name: Desktop release
+
+on:
+  pull_request_target:
+    branches: [main]
+    types: [closed]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+# Choose a version only after the preceding release has finished publishing.
+concurrency:
+  group: desktop-release-main
+  queue: max
+
+env:
+  RELEASE_SHA: ${{ github.event_name == 'workflow_dispatch' && github.sha || github.event.pull_request.merge_commit_sha }}
+
+jobs:
+  plan:
+    name: Select version
+    if: >-
+      (github.event_name == 'pull_request_target' && github.event.pull_request.merged == true) ||
+      (github.event_name == 'workflow_dispatch' && github.ref == 'refs/heads/main')
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    outputs:
+      version: ${{ steps.version.outputs.version }}
+    steps:
+      # Only use code that has landed on main, including for PRs from forks.
+      - &checkout
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          ref: refs/heads/main
+          fetch-depth: 0
+          persist-credentials: false
+      - &select-commit
+        name: Verify and select the merged commit
+        shell: bash
+        run: |
+          [[ "$RELEASE_SHA" =~ ^[0-9a-f]{40}$ ]]
+          git merge-base --is-ancestor "$RELEASE_SHA" origin/main
+          git switch --detach "$RELEASE_SHA"
+      - id: version
+        name: Choose the next stable version
+        run: node scripts/release-version.js >> "$GITHUB_OUTPUT"
+
+  build:
+    name: Build ${{ matrix.platform }} ${{ needs.plan.outputs.version }}
+    needs: plan
+    if: needs.plan.outputs.version != ''
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - platform: Windows
+            runner: windows-latest
+            target: win
+            suffix: Windows.exe
+          - platform: macOS
+            runner: macos-latest
+            target: mac
+            suffix: macOS-universal.dmg
+    runs-on: ${{ matrix.runner }}
+    timeout-minutes: 30
+    steps:
+      - *checkout
+      - *select-commit
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: 24
+          package-manager-cache: false
+      - run: npm ci --no-audit --no-fund
+      - name: Set the installer version in the temporary checkout
+        env:
+          VERSION: ${{ needs.plan.outputs.version }}
+        shell: bash
+        run: npm version "$VERSION" --no-git-tag-version --allow-same-version --ignore-scripts
+      - run: npm test
+      - run: npm run dist:${{ matrix.target }}
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: installer-${{ matrix.target }}
+          path: dist/Roku-DStudio-${{ needs.plan.outputs.version }}-${{ matrix.suffix }}
+          if-no-files-found: error
+          compression-level: 0
+          overwrite: true
+          retention-days: 7
+
+  publish:
+    name: Publish v${{ needs.plan.outputs.version }}
+    needs: [plan, build]
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          pattern: installer-*
+          merge-multiple: true
+          path: dist
+      - name: Create the tag and publish both installers
+        working-directory: dist
+        shell: bash
+        env:
+          GH_TOKEN: ${{ github.token }}
+          VERSION: ${{ needs.plan.outputs.version }}
+        run: |
+          [[ "$VERSION" =~ ^[0-9]+\.[0-9]+\.[0-9]+$ ]]
+          tag="v$VERSION"
+          win="Roku-DStudio-$VERSION-Windows.exe"
+          mac="Roku-DStudio-$VERSION-macOS-universal.dmg"
+          test -s "$win" && test -s "$mac" || exit 1
+          sha256sum "$win" "$mac" > SHA256SUMS.txt
+
+          # A retry of just this job may have a version reserved by another run.
+          refs=$(gh api "repos/$GITHUB_REPOSITORY/git/matching-refs/tags/$tag" --jq '.[].ref')
+          if grep -Fxq "refs/tags/$tag" <<< "$refs"; then
+            echo "::error::Tag $tag already exists. Re-run all jobs to select a version."
+            exit 1
+          fi
+
+          gh release create "$tag" "$win" "$mac" SHA256SUMS.txt \
+            --repo "$GITHUB_REPOSITORY" --target "$RELEASE_SHA" \
+            --title "Roku DStudio $tag" --generate-notes \
+            --notes "Windows supports x64 and ARM64. The macOS disk image supports Apple silicon and Intel. These builds have no publisher certificate and are not notarized."

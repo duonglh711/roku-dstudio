@@ -1,0 +1,40 @@
+{
+  "name": "roku-dstudio",
+  "productName": "Roku DStudio",
+  "version": "0.1.0",
+  "main": "desktop/main.js",
+  "description": "Control your Roku from Windows or macOS, listen to live audio, record video, take screenshots, view BrightScript logs, and run automated tests.",
+  "author": "duonglh711 - Le Hoang Duong",
+  "license": "MIT",
+  "private": true,
+  "type": "module",
+  "engines": { "node": ">=22.12.0" },
+  "scripts": {
+    "start": "electron .",
+    "desktop": "electron .",
+    "dist:win": "electron-builder --win nsis --x64 --arm64 --publish never",
+    "dist:mac": "electron-builder --mac dmg --universal --publish never",
+    "scenario": "electron . --scenario",
+    "test": "node --test test/roku.test.js test/desktop.test.js"
+  },
+  "devDependencies": {
+    "electron": "45.8.2",
+    "electron-builder": "26.18.0"
+  },
+  "build": {
+    "appId": "com.duonglh711.rokudstudio",
+    "files": ["LICENSE", "desktop/*.js", "desktop/preload.cjs", "desktop/mark.png", "renderer/**/*", "roku/*.js"],
+    "win": { "icon": "renderer/mark.svg" },
+    "mac": {
+      "icon": "renderer/mark.svg",
+      "category": "public.app-category.developer-tools",
+      "entitlements": "desktop/entitlements.mac.plist",
+      "extendInfo": {
+        "NSCameraUsageDescription": "Preview and record video from your selected capture card.",
+        "NSMicrophoneUsageDescription": "Monitor and record sound from your selected audio input.",
+        "NSDownloadsFolderUsageDescription": "Save your screenshots and recorded clips to the Captures folder in Downloads.",
+        "NSLocalNetworkUsageDescription": "Discover and control Roku devices and read their logs on your local network."
+      }
+    }
+  }
+}

@@ -1,0 +1,251 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; img-src 'self' capture: blob: data:; media-src capture: blob:; connect-src capture:; object-src 'none'; base-uri 'none'; frame-src 'none'">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#0c0d12">
+  <meta name="author" content="duonglh711 - Le Hoang Duong">
+  <title>Roku DStudio</title>
+  <link rel="icon" href="./mark.svg">
+  <link rel="stylesheet" href="./studio.css">
+  <script type="module" src="./studio.js"></script>
+</head>
+<body>
+  <header>
+    <div class="top">
+      <a class="brand" href="#workspace"><img src="./mark.svg" alt="">Roku DStudio</a>
+      <nav>
+        <button class="current" id="workspace"><i data-icon="PanelsTopLeft"></i>Workspace</button>
+        <button id="captures"><i data-icon="Images"></i>Captures <span hidden id="media-count" class="count"></span></button>
+        <button id="automation"><i data-icon="Workflow"></i>Automation</button>
+        <div class="panel-switches" role="group" aria-label="Workspace panels">
+          <button id="toggle-remote" aria-controls="side" aria-label="Remote panel" aria-pressed="true"><i data-icon="PanelRight"></i><span>Remote</span></button>
+          <button id="toggle-logs" aria-controls="console" aria-label="Logs panel" aria-pressed="true"><i data-icon="PanelBottom"></i><span>Logs</span></button>
+        </div>
+      </nav>
+      <div class="devices">
+        <button id="device" class="plain"><span class="dot"></span><span id="device-name">No device</span><i data-icon="ChevronDown"></i></button>
+        <button id="scan" class="primary"><i data-icon="Radar"></i>Scan devices</button>
+        <span class="bar"></span>
+        <button class="icon" data-open="settings" title="Settings"><i data-icon="Settings"></i></button>
+      </div>
+    </div>
+  </header>
+  <main>
+    <section id="monitor" class="panel" aria-label="Capture preview">
+      <div id="stage">
+        <canvas id="sky" aria-hidden="true"></canvas>
+        <video muted playsinline autoplay id="video" hidden></video>
+        <div id="guides" hidden></div>
+        <div id="signal"><span class="dot"></span><span id="signal-label">No signal</span></div>
+        <div id="record-time" hidden><span class="dot red"></span><time></time></div>
+        <div id="welcome">
+          <div class="camera"><i data-icon="Video"></i></div>
+          <h1>No video source</h1>
+          <p>Select a capture card to start the live preview.</p>
+          <button class="primary" id="choose"><i data-icon="Cable"></i>Select source<i data-icon="ChevronDown"></i></button>
+        </div>
+      </div>
+      <div class="toolbar">
+        <button id="shot" class="control" title="Screenshot (S)"><i data-icon="Camera"></i><span>Screenshot</span></button>
+        <button id="record" class="control" title="Record (R)"><span class="dot red"></span><span id="record-label">Record</span></button>
+        <div class="grow"></div>
+        <button class="icon" id="change-source" title="Change source" hidden><i data-icon="Cable"></i></button>
+        <div id="audio-control">
+          <button class="icon" title="Audio monitor" id="sound"><i data-icon="VolumeX"></i></button>
+          <div id="volume-control" hidden>
+            <input type="range" id="preview-volume" min="10" max="400" step="10" value="100" aria-label="Preview volume">
+            <output id="volume-value" for="preview-volume">100%</output>
+          </div>
+        </div>
+        <button class="plain" data-open="quality" title="Capture quality"><span id="resolution">1080p</span><i data-icon="ChevronDown"></i></button>
+        <button class="icon" id="safe" title="Safe area guides" aria-pressed="false"><i data-icon="Scan"></i></button>
+        <span class="bar"></span>
+        <button class="icon" title="Fullscreen (F)" id="fullscreen"><i data-icon="Maximize"></i></button>
+      </div>
+    </section>
+    <section id="side" class="panel" aria-label="Roku controls">
+      <div class="tabs">
+        <button id="remote-tab" class="current"><i data-icon="Gamepad2"></i>Remote</button>
+        <button id="apps-tab"><i data-icon="LayoutGrid"></i>Apps</button>
+        <div class="grow"></div>
+        <button class="icon" title="Keyboard shortcuts" data-open="shortcuts"><i data-icon="Keyboard"></i></button>
+      </div>
+      <div id="remote">
+        <div class="row nav-keys">
+          <button data-key="Back" title="Back"><i data-icon="ArrowLeft"></i></button>
+          <button data-key="Home" title="Home"><i data-icon="House"></i></button>
+        </div>
+        <div id="dial">
+          <button data-key="Up" title="Up"><i data-icon="ChevronUp"></i></button>
+          <button data-key="Left" title="Left"><i data-icon="ChevronLeft"></i></button>
+          <button data-key="Select" title="Select">OK</button>
+          <button data-key="Right" title="Right"><i data-icon="ChevronRight"></i></button>
+          <button data-key="Down" title="Down"><i data-icon="ChevronDown"></i></button>
+        </div>
+        <div class="row">
+          <button data-key="InstantReplay" title="Instant replay"><i data-icon="RotateCcw"></i></button>
+          <button data-key="Search" title="Search"><i data-icon="Search"></i></button>
+          <button data-key="Info" title="Options"><i data-icon="Asterisk"></i></button>
+        </div>
+        <div class="row transport">
+          <button data-key="Rev" title="Rewind"><i data-icon="Rewind"></i></button>
+          <button data-key="Play" title="Play / Pause"><i data-icon="Play"></i><i data-icon="Pause"></i></button>
+          <button data-key="Fwd" title="Fast forward"><i data-icon="FastForward"></i></button>
+        </div>
+        <div id="quick-launch" role="group" aria-label="Channel shortcuts">
+          <div id="channel-tiles" hidden></div>
+          <button id="next-shortcuts" class="icon" title="Next shortcuts" hidden><i data-icon="ChevronRight"></i></button>
+          <button id="manage-shortcuts"><i data-icon="Plus"></i>Add channel shortcut</button>
+        </div>
+        <form id="type">
+          <div class="field"><i data-icon="Keyboard"></i><input id="text" type="text" maxlength="256" placeholder="Send text to Roku" aria-label="Send text to Roku" autocomplete="off" spellcheck="false"><button type="button" class="icon" title="Backspace" data-key="Backspace"><i data-icon="Delete"></i></button></div>
+          <button class="primary" id="send" title="Send text"><i data-icon="SendHorizontal"></i></button>
+        </form>
+      </div>
+      <div id="apps" hidden>
+        <div class="line"><b>Installed apps</b><button class="icon" title="Refresh apps" id="refresh"><i data-icon="RefreshCw"></i></button></div>
+        <div id="app-list"></div>
+        <form id="launch">
+          <label>Channel ID<input id="channel" value="dev" required maxlength="64"></label>
+          <label>Deep link parameters<input id="params" placeholder="contentId=123&amp;mediaType=movie" maxlength="2048" autocomplete="off"></label>
+          <button class="primary"><i data-icon="Play"></i>Launch app</button>
+        </form>
+      </div>
+    </section>
+    <section id="console" class="panel" aria-label="Console">
+      <div class="log-tools">
+        <h2><i data-icon="SquareTerminal"></i>Console <span id="count" class="count">0</span></h2>
+        <div class="grow"></div>
+        <div class="field"><i data-icon="Search"></i><input id="search" type="search" aria-label="Search logs" placeholder="Search logs..."></div>
+        <select aria-label="Filter logs" id="filter">
+          <option value="">All logs</option><option>System</option><option>Device</option><option>Capture</option>
+          <option>Remote</option><option>Roku</option><option>Test</option><option>Warning</option><option>Error</option>
+        </select>
+        <button class="icon" id="pause" title="Pause display" aria-pressed="false"><i data-icon="Pause"></i></button>
+        <button class="icon" id="copy" title="Copy filtered logs"><i data-icon="Copy"></i></button>
+        <button class="icon" id="download" title="Download filtered logs"><i data-icon="Download"></i></button>
+        <button class="icon" id="clear" title="Clear console"><i data-icon="Trash2"></i></button>
+        <span class="bar"></span>
+        <button class="icon" id="expand" title="Expand console"><i data-icon="Maximize2"></i></button>
+      </div>
+      <div id="lines" role="log" aria-live="off" tabindex="0"></div>
+      <div class="log-footer">
+        <button id="stream" title="Toggle Roku console"><span class="dot"></span><span id="log-status">Roku logs offline</span></button>
+        <div class="grow"></div>
+        <label class="check"><input type="checkbox" id="scroll" checked>Auto-scroll</label>
+      </div>
+    </section>
+  </main>
+  <dialog id="picker">
+    <h2><i data-icon="Radar"></i>Roku devices</h2>
+    <div id="details" hidden></div>
+    <div class="line"><b>Local network</b><button class="control" id="rescan"><i data-icon="RefreshCw"></i>Scan again</button></div>
+    <p id="scan-status" class="hint" hidden></p>
+    <div id="found"></div>
+    <form id="manual">
+      <label for="ip">Connect by IP</label>
+      <div class="line"><input id="ip" placeholder="192.168.1.42" required autocomplete="off" inputmode="decimal"><button class="primary">Connect</button></div>
+    </form>
+    <div id="history"></div>
+    <p class="hint">Use the same network as your Roku. Enable “Control by mobile apps” in the Roku advanced system settings.</p>
+  </dialog>
+  <dialog id="source">
+    <h2><i data-icon="Video"></i>Capture source</h2>
+    <p>Choose the USB capture card connected to your Roku’s HDMI output. Allow camera access when prompted.</p>
+    <form id="source-form">
+      <label>Video input<select id="camera"><option value="">Checking inputs…</option></select></label>
+      <label>Audio input<select id="microphone"><option value="">Off · video only</option></select></label>
+      <button id="access" class="control" type="button">Allow camera and refresh inputs</button>
+      <button id="audio-access" class="control" type="button">Allow audio and list inputs</button>
+      <p id="source-error" class="error" role="alert" hidden></p>
+      <div class="line"><button type="button" id="stop-video" class="control">Disconnect</button><div class="grow"></div>
+      <button id="start-video" class="primary" disabled>Start preview</button></div>
+    </form>
+  </dialog>
+  <dialog id="quality">
+    <h2><i data-icon="SlidersHorizontal"></i>Capture quality</h2>
+    <form id="quality-form">
+      <div class="pair">
+        <label>Resolution<select id="height"><option value="720">720p · HD</option><option value="1080" selected>1080p · Full HD</option><option value="1440">1440p · QHD</option><option value="2160">2160p · 4K</option></select></label>
+        <label>Frame rate<select id="fps"><option>24</option><option selected>30</option><option>60</option></select></label>
+      </div>
+      <label>Recording bitrate<select id="bitrate"><option value="3">3 Mbps</option><option value="8" selected>8 Mbps</option><option value="16">16 Mbps</option><option value="35">35 Mbps</option><option value="60">60 Mbps</option></select></label>
+      <label>Screenshot size<select id="image-height"><option value="0">Source resolution</option><option value="720">Up to 720p</option><option value="1080">Up to 1080p</option><option value="1440">Up to 1440p</option><option value="2160">Up to 4K</option></select></label>
+      <div class="pair">
+        <label>Image format<select id="format"><option>PNG</option><option>JPEG</option><option>WebP</option></select></label>
+        <label>Image quality<select id="percent"><option>70%</option><option selected>90%</option><option>100%</option></select></label>
+      </div>
+      <p class="hint">The capture card and its driver determine the actual resolution and frame rate. PNG is lossless.</p>
+      <button class="primary">Apply settings</button>
+    </form>
+  </dialog>
+  <dialog id="gallery" class="wide">
+    <div class="line gallery-heading">
+      <h2><i data-icon="Images"></i>Captures</h2>
+      <button type="button" id="open-folder" class="control" disabled><i data-icon="FolderOpen"></i><span>Open folder</span></button>
+    </div>
+    <form id="folder-form">
+      <div class="line">
+        <label for="capture-folder">Save folder</label>
+        <button id="reset-folder" type="button" disabled>Use default</button>
+      </div>
+      <div class="line">
+        <input id="capture-folder" autocomplete="off" spellcheck="false" placeholder="Full folder path" required disabled>
+        <button type="button" id="choose-folder" class="control" disabled>Choose folder…</button>
+        <button class="primary" id="save-folder" disabled>Save</button>
+      </div>
+      <p id="folder-status" role="status">Loading local settings…</p>
+    </form>
+    <p>This session only. Removing a preview keeps the saved file on disk.</p>
+    <div id="files"></div>
+  </dialog>
+  <dialog id="runner" class="wide">
+    <h2><i data-icon="Workflow"></i>Automation</h2>
+    <p>Run JSON steps on the connected Roku. Checkpoints take fresh frames from the capture card for visual review.</p>
+    <div class="line">
+      <button id="example" class="control">Example</button>
+      <button id="import" class="control"><i data-icon="Upload"></i>Import JSON</button><input type="file" id="scenario-file" accept=".json" hidden>
+      <div class="grow"></div><button id="export" class="control">Save JSON</button>
+    </div>
+    <textarea id="scenario" rows="11" spellcheck="false" aria-label="Scenario JSON"></textarea>
+    <div id="progress" role="status">Ready</div>
+    <div class="line"><button id="report" class="control" disabled><i data-icon="Download"></i>Report</button>
+      <div class="grow"></div><button id="run" class="primary"><i data-icon="Play"></i>Run test</button></div>
+    <p class="hint">AI interface · <code>window.roku.run(scenario)</code> · See docs/automation.md for step formats</p>
+  </dialog>
+  <dialog id="settings">
+    <h2><i data-icon="Settings"></i>Settings</h2>
+    <label class="check"><input type="checkbox" id="restore-source" checked disabled>Reopen last capture source on startup</label>
+    <label class="check"><input type="checkbox" id="restore-device" checked disabled>Reconnect last Roku on startup</label>
+    <label class="check"><input type="checkbox" id="hotkeys" data-local checked>Keyboard shortcuts</label>
+    <label class="check"><input type="checkbox" id="live-type" data-local>Send text as I type</label>
+    <label class="check"><input type="checkbox" id="automatic" data-local checked>Stream BrightScript logs on connect</label>
+    <button class="control" data-open="quality"><i data-icon="SlidersHorizontal"></i>Capture quality</button>
+    <button class="control" data-open="shortcuts"><i data-icon="Keyboard"></i>Keyboard shortcuts</button>
+    <p class="credit">By <span>duonglh711 - Le Hoang Duong</span></p>
+  </dialog>
+  <dialog id="channel-shortcuts">
+    <h2><i data-icon="Star"></i>Channel shortcuts</h2>
+    <div id="pinned-list"></div>
+    <form id="shortcut-form">
+      <label>Channel<select id="shortcut-channel"></select></label>
+      <label id="manual-channel" hidden>Channel ID<input id="shortcut-id" placeholder="e.g. dev" maxlength="64" pattern="[A-Za-z0-9_\-]+" required autocomplete="off"></label>
+      <label>Shortcut name<input id="shortcut-name" placeholder="Use channel name" maxlength="64" autocomplete="off"></label>
+      <div class="line">
+        <div id="shortcut-preview"></div><div class="grow"></div>
+        <button type="button" id="cancel-edit" class="control" hidden>Cancel</button>
+        <button class="primary" id="save-shortcut">Add shortcut</button>
+      </div>
+    </form>
+  </dialog>
+  <dialog id="shortcuts">
+    <h2><i data-icon="Keyboard"></i>Keyboard shortcuts</h2>
+    <div id="bindings"></div>
+    <p class="hint">Press and hold a remote button or its keyboard shortcut for up to 30 seconds. Release to stop.</p>
+    <p class="hint">Shortcuts pause while typing or using a dialog. Toggle them in Settings.</p>
+  </dialog>
+  <div id="toast" role="status" hidden></div>
+</body>
+</html>

@@ -1,0 +1,24 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1024" height="1024" viewBox="0 0 128 128">
+  <defs>
+    <linearGradient id="tile" x1="0" y1="0" x2=".8" y2="1">
+      <stop stop-color="#ba8aff"/><stop offset=".48" stop-color="#7537f5"/><stop offset="1" stop-color="#321481"/>
+    </linearGradient>
+    <radialGradient id="halo" cx="1" cy=".9" r=".8">
+      <stop stop-color="#2d9eff"/><stop offset="1" stop-color="#5727fa" stop-opacity="0"/>
+    </radialGradient>
+    <linearGradient id="rim" x2=".28" y2="1">
+      <stop stop-color="#fff" stop-opacity=".6"/><stop offset="1" stop-color="#fff" stop-opacity=".08"/>
+    </linearGradient>
+    <linearGradient id="fold" x1=".24" y1="1" x2=".7" y2="0">
+      <stop stop-color="#88fff5"/><stop offset=".54" stop-color="#5cc9ff"/><stop offset="1" stop-color="#6270fa"/>
+    </linearGradient>
+    <linearGradient id="face" x1=".3" y1=".25" x2=".82" y2=".97">
+      <stop stop-color="#fff"/><stop offset=".63" stop-color="#f2ecff"/><stop offset="1" stop-color="#c7bdff"/>
+    </linearGradient>
+    <rect id="base" x="3" y="3" width="122" height="122" rx="31"/>
+  </defs>
+  <use href="#base" fill="url(#tile)"/>
+  <use href="#base" fill="url(#halo)" stroke="url(#rim)" stroke-width="2"/>
+  <path d="M32 74 52 62.5v13c0 3.5 2.8 5.1 6 3.3L80 66 62 89l-22 12.7c-4.3 2.5-8-.2-8-4.5Z" fill="url(#fold)"/>
+  <path id="d" d="M32 67V35q0-9 9-9h23a38 38 0 0 1 0 76H51l28.5-34.4a4.5 4.5 0 0 0-1.2-7.2L58 48.5c-3.2-1.9-6-.3-6 3.2v3.8Z" fill="url(#face)"/>
+</svg>

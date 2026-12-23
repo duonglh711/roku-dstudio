@@ -1,0 +1,14 @@
+{
+  "id": "home-preview",
+  "name": "Roku Home",
+  "platform": "roku",
+  "steps": [
+    { "action": "keypress", "key": "Home" },
+    { "action": "wait", "ms": 1500 },
+    {
+      "action": "checkpoint",
+      "id": "home",
+      "visual": ["The Roku Home screen is visible and one item is focused."]
+    }
+  ]
+}

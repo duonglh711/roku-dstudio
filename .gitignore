@@ -1,0 +1,22 @@
+# Local settings and dependencies
+.env
+.env.*
+!.env.example
+node_modules/
+dist/
+settings.json
+
+# Test runs, captured media and logs
+artifacts/
+captures/
+screen-*.png
+screen-*.jpeg
+screen-*.webp
+clip-*.webm
+clip-*.mp4
+*.log
+*.har
+
+# OS metadata
+.DS_Store
+Thumbs.db

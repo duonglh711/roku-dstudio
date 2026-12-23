@@ -1,0 +1,6 @@
+{
+  "name": "roku-dstudio-checks",
+  "private": true,
+  "type": "module",
+  "main": "fixture.js"
+}

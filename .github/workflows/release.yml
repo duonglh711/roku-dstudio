@@ -59,7 +59,8 @@ jobs:
             target: win
             suffix: Windows.exe
           - platform: macOS
-            runner: macos-latest
+            # Avoid the ARM64 runner queue. dist:mac still builds both architectures.
+            runner: macos-15-intel
             target: mac
             suffix: macOS-universal.dmg
     runs-on: ${{ matrix.runner }}

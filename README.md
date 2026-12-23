@@ -5,9 +5,13 @@
 <h1 align="center">Roku DStudio</h1>
 
 <p align="center">
-  <strong>Use your PC or MacBook keyboard as a Roku remote.</strong><br>
-  Preview your Roku’s HDMI output with live audio, record video, and take screenshots.<br>
-  Follow BrightScript logs alongside the preview on Windows and macOS.
+  <strong><a href="https://github.com/duonglh711/roku-dstudio/releases/latest">Download the latest release for Windows and macOS</a></strong>
+</p>
+
+<p align="center">
+  Roku DStudio is a desktop app for controlling Roku devices and testing channels.<br>
+  <strong>Use your PC or MacBook keyboard as a Roku remote.</strong> Launch channels and follow live BrightScript logs.<br>
+  Connect an HDMI capture card to preview video with sound, record clips, and take screenshots.
 </p>
 
 <p align="center">
@@ -32,7 +36,9 @@ To read BrightScript logs, enable Developer Mode and run a sideloaded channel.
 
 ### Run on Windows or macOS
 
-Use Node.js 22.12 or newer for development. From the project directory, run the following commands.
+Open the [latest release](https://github.com/duonglh711/roku-dstudio/releases/latest) and choose the `.exe` for Windows x64 or ARM64, or the universal `.dmg` for Apple silicon or Intel Macs. The installers include Electron. Windows and macOS may show a warning because the builds have no publisher certificate.
+
+To run from source, use Node.js 22.12 or newer. From the project directory, run the following commands.
 
 ```sh
 npm ci

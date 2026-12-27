@@ -24,7 +24,8 @@ export async function listInputs(lastSource, reset = false) {
   const inputs = await devices.enumerateDevices();
   for (const [field, kind] of [["camera","videoinput"], ["microphone","audioinput"]]) {
     const select = $(field);
-    const selected = !reset && select.value && select.value !== "default" ? select.value :
+    const keepOff = field === "microphone" && !select.value && select.options.length > 1;
+    const selected = !reset && (keepOff || select.value && select.value !== "default") ? select.value :
       savedInput(inputs, kind, lastSource?.[field], lastSource?.[field + "Label"]);
     const sources = inputs.filter(input => input.kind === kind && (field === "camera" || input.label));
     const choices = sources.map((input, i) => new Option(input.label || "Video input " + (i+1), input.deviceId || "default"));
@@ -67,7 +68,7 @@ export async function requestStream(camera, microphone, restoring, cancelled) {
       return request(microphone);
     });
   } catch (error) {
-    if (!restoring || !microphone || cancelled()) throw error;
+    if (!restoring || !microphone || error.name === "NotAllowedError" || cancelled()) throw error;
     return request(false);
   }
 }

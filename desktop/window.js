@@ -1,7 +1,7 @@
-import { dialog, ipcMain, shell, systemPreferences } from "electron";
+import { dialog, ipcMain, shell } from "electron";
 
 /** Limit media, fullscreen and clipboard access to the local studio window. */
-function bindPermissions(contents, entry) {
+function bindPermissions(contents, entry, media) {
   const permissions = new Set(["media", "fullscreen", "clipboard-sanitized-write"]);
 
   /** File origins omit the path, so check the actual main document before granting access. */
@@ -9,14 +9,14 @@ function bindPermissions(contents, entry) {
     return sender === contents && details.isMainFrame && permissions.has(permission) &&
       contents.getURL() === entry;
   }
-  contents.session.setPermissionCheckHandler(allowed);
-  contents.session.setPermissionRequestHandler(async (sender, permission, callback, details) => {
+  contents.session.setPermissionCheckHandler((sender, permission, origin, details) =>
+    allowed(sender, permission, origin, details) &&
+    (!media || permission !== "media" || media.granted(details.mediaType)));
+  contents.session.setPermissionRequestHandler((sender, permission, callback, details) => {
     if (!allowed(sender, permission, details.requestingUrl, details)) return callback(false);
-    if (process.platform === "darwin" && permission === "media") {
-      for (const type of details.mediaTypes ?? []) {
-        const device = type === "video" ? "camera" : "microphone";
-        if (!await systemPreferences.askForMediaAccess(device).catch(() => false)) return callback(false);
-      }
+    // A retry or device change must never open a native permission dialog.
+    if (media && permission === "media") {
+      return callback(!!details.mediaTypes?.length && details.mediaTypes.every(media.granted));
     }
     callback(true);
   });
@@ -47,9 +47,9 @@ function bindCaptureFolder(win, entry, storage) {
 }
 
 /** Install window safeguards before loading the studio, including the recording close prompt. */
-export function configureWindow(win, entry, storage) {
+export function configureWindow(win, entry, storage, media) {
   const contents = win.webContents;
-  bindPermissions(contents, entry);
+  bindPermissions(contents, entry, media);
   bindCaptureFolder(win, entry, storage);
   contents.on("will-prevent-unload", event => {
     const choice = dialog.showMessageBoxSync(win, {

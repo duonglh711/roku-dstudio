@@ -1,4 +1,4 @@
-import { $, notify, open } from "./ui.js";
+import { $, api, notify, open } from "./ui.js";
 import { initGallery } from "./gallery.js";
 import { log } from "./console.js";
 import { preferencesReady, remember } from "./preferences.js";
@@ -13,7 +13,7 @@ export { stopRecording };
 let stream, opening = false;
 let lastSource;
 const sourceReady = preferencesReady.then(({ source }) => { lastSource = source; });
-let restoring, retryTimer;
+let restoring, retryTimer, restoreBlocked = false;
 
 /** Require an active preview that is stable enough to capture. */
 function requireStream() {
@@ -77,11 +77,14 @@ export function stopVideo(manual = true) {
 export async function restoreSource() {
   await sourceReady;
   const saved = lastSource;
-  if (!saved?.camera || saved.disconnected || stream || opening || restoring || $("source").open ||
+  if (!saved?.camera || saved.disconnected || stream || opening || restoring || restoreBlocked || $("source").open ||
       !$("restore-source").checked || !devices?.getUserMedia) return;
   const attempt = restoring = {};
   try {
-    const inputs = await devices.enumerateDevices();
+    const access = await api("media/access", { video: true, audio: !!saved.microphone });
+    if (attempt !== restoring) return;
+    restoreBlocked = access?.camera === false;
+    const inputs = restoreBlocked ? [] : await devices.enumerateDevices();
     if (attempt !== restoring) return;
     const camera = savedInput(inputs, "videoinput", saved.camera, saved.cameraLabel);
     if (!camera) {
@@ -92,10 +95,14 @@ export async function restoreSource() {
       notify(message);
       return;
     }
-    const microphone = saved.microphone && savedInput(inputs, "audioinput", saved.microphone, saved.microphoneLabel);
+    const microphone = access?.microphone !== false && saved.microphone &&
+      savedInput(inputs, "audioinput", saved.microphone, saved.microphoneLabel);
     await begin(camera, microphone, attempt);
   } catch (error) {
-    if (attempt === restoring) mediaError(error);
+    if (attempt === restoring) {
+      if (error.name === "NotAllowedError") restoreBlocked = true;
+      mediaError(error);
+    }
   } finally {
     if (attempt === restoring) restoring = null;
   }
@@ -128,10 +135,26 @@ function watchTrack(track, source) {
   track.onunmute = () => { if (stream === source) updateSignal(); };
 }
 
+/** Keep the picker disabled until the pending permission request or stream open finishes. */
+function setOpening(busy) {
+  opening = busy;
+  $("access").disabled = $("audio-access").disabled = busy;
+  $("start-video").disabled = busy || !$("camera").value;
+}
+
+/** Ask only for the tracks explicitly selected in the picker. */
+async function allowInputs(video, audio) {
+  const access = await api("media/access", { video, audio, prompt: true });
+  if (access && ((video && !access.camera) || (audio && !access.microphone))) {
+    throw new DOMException("Capture access denied.", "NotAllowedError");
+  }
+  return access;
+}
+
 /** Switch inputs after playback succeeds and roll back a cancelled selection. */
 async function begin(camera, microphone, attempt) {
   if (isRecording() || opening) throw new Error("Capture is busy.");
-  opening = $("start-video").disabled = true;
+  setOpening(true);
   $("source-error").hidden = true;
   const previous = stream;
   const muted = video.muted;
@@ -139,6 +162,10 @@ async function begin(camera, microphone, attempt) {
   const cancelled = () => attempt ? restoring !== attempt : !$("source").open;
   let next;
   try {
+    if (!attempt) {
+      await allowInputs(true, !!microphone);
+      if (cancelled()) return;
+    }
     next = await requestStream(camera, microphone, !!attempt, cancelled);
     if (cancelled()) { stopTracks(next); return; }
     const audio = next.getAudioTracks()[0];
@@ -153,6 +180,7 @@ async function begin(camera, microphone, attempt) {
       return;
     }
     stream = next;
+    restoreBlocked = false;
     applyPreviewVolume();
     stopTracks(previous);
     watchTrack(track, next);
@@ -180,7 +208,7 @@ async function begin(camera, microphone, attempt) {
     video.muted = muted;
     throw error;
   } finally {
-    opening = $("start-video").disabled = false;
+    setOpening(false);
   }
 }
 
@@ -189,16 +217,25 @@ function bindSourcePicker() {
   $("choose").onclick = $("change-source").onclick = choose;
   $("camera").onchange = () => { $("start-video").disabled = !$("camera").value || opening; };
 
-  // Request only the chosen permission and release the temporary stream immediately.
+  // Native grants expose the input list without opening the system's default device.
   $("access").onclick = $("audio-access").onclick = async event => {
+    if (opening) return;
+    setOpening(true);
     $("source-error").hidden = true;
     try {
       const audio = event.currentTarget === $("audio-access");
-      stopTracks(await devices.getUserMedia({ video: !audio, audio }));
+      const access = await allowInputs(!audio, audio);
+      if (!$("source").open) return;
+      if (!access) stopTracks(await devices.getUserMedia({ video: !audio, audio }));
       await refreshInputs();
     } catch (error) { mediaError(error); }
+    finally { setOpening(false); }
   };
-  $("restore-source").onchange = () => $("restore-source").checked ? restoreSource() : cancelRestore();
+  $("restore-source").onchange = () => {
+    restoreBlocked = false;
+    if ($("restore-source").checked) restoreSource();
+    else cancelRestore();
+  };
   devices?.addEventListener("devicechange", () => {
     if ($("source").open) refreshInputs().catch(mediaError);
     else if (!stream) retrySource();

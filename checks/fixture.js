@@ -4,6 +4,8 @@ import { readScenario, writeReport } from "../desktop/cli.js";
 import { fileURLToPath } from "node:url";
 import { setTimeout as sleep } from "node:timers/promises";
 import { bindStudio, registerCaptureProtocol } from "../desktop/ipc.js";
+import { createMediaAccess } from "../desktop/media.js";
+import { configureWindow } from "../desktop/window.js";
 import { createStorage } from "../desktop/storage.js";
 import { createController } from "../roku/ecp.js";
 import { discover } from "../roku/discovery.js";
@@ -11,7 +13,7 @@ import { discover } from "../roku/discovery.js";
 const mode = process.env.STUDIO_CHECK;
 const state = globalThis.fixture = {
   calls: [], requests: [], launches: [], parts: [], devices: [], scans: 0, multicast: true,
-  access: mode !== "denied", unavailable: false, fail: ""
+  prompts: [], grants: [], unavailable: false, fail: ""
 };
 const paths = JSON.parse(process.env.STUDIO_PATHS);
 const storage = createStorage(paths);
@@ -85,17 +87,28 @@ app.whenReady().then(async () => {
       contextIsolation: true, sandbox: true, backgroundThrottling: false
     }
   });
-  const session = win.webContents.session;
-  session.setPermissionCheckHandler((_, permission) => permission !== "media" || state.access);
-  session.setPermissionRequestHandler((_, permission, reply) => reply(permission !== "media" || state.access));
   const entry = new URL("../renderer/index.html", import.meta.url).href;
+  // Exercise the macOS permission flow without opening any native dialogs.
+  const media = mode === "denied" ? createMediaAccess({
+    getMediaAccessStatus: device => state.grants.includes(device) ? "granted" : "not-determined",
+    async askForMediaAccess(device) {
+      state.prompts.push(device);
+      state.grants.push(device);
+      return true;
+    }
+  }) : null;
+  if (media) configureWindow(win, entry, storage, media);
+  else {
+    win.webContents.session.setPermissionCheckHandler(() => true);
+    win.webContents.session.setPermissionRequestHandler((_, permission, reply) => reply(true));
+  }
   // Keep native exports inside the temporary test folder.
   dialog.showSaveDialog = async (_, options) => ({
     canceled: false, filePath: join(paths.downloads, options.defaultPath)
   });
   const job = await readScenario(process.argv, paths.downloads);
   const close = bindStudio(win, entry, {
-    job,
+    job, media,
     /** Save the CLI output for inspection before the test process exits. */
     async finish(report) {
       const code = await writeReport(job.dir, report);

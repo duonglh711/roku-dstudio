@@ -1,7 +1,8 @@
-import { app, BrowserWindow, dialog, Menu } from "electron";
+import { app, BrowserWindow, dialog, Menu, systemPreferences } from "electron";
 import { fileURLToPath, pathToFileURL } from "node:url";
 import { createStorage } from "./storage.js";
 import { configureWindow } from "./window.js";
+import { createMediaAccess } from "./media.js";
 import { bindStudio, registerCaptureProtocol } from "./ipc.js";
 import { readScenario, writeReport } from "./cli.js";
 
@@ -42,9 +43,10 @@ async function start() {
       preload: resource("./preload.cjs"), sandbox: true, contextIsolation: true, nodeIntegration: false
     }
   });
-  configureWindow(window, entry, storage);
+  const media = mac ? createMediaAccess(systemPreferences) : null;
+  configureWindow(window, entry, storage, media);
   closeStudio = bindStudio(window, entry, {
-    storage, job,
+    storage, job, media,
     /** Publish the report before terminating a command-line run. */
     async finish(report) {
       try { exitCode = await writeReport(job.dir, report); }

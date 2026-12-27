@@ -33,6 +33,9 @@ try {
     // Intercept media requests to exercise the recovery paths.
     media.getUserMedia = options => {
       window.opens.push(options);
+      if (sessionStorage.denied) {
+        return Promise.reject(new DOMException("Access denied", "NotAllowedError"));
+      }
       if (sessionStorage.busy && window.opens.length === 1) {
         return Promise.reject(new DOMException("Device busy", "NotReadableError"));
       }
@@ -177,17 +180,46 @@ try {
   await denied.click("#gallery .close");
   await denied.click("#choose");
   await denied.waitForSelector("#access:visible");
-  await deniedApp.set({ access: true });
+  assert.deepEqual(await deniedApp.get("prompts"), []);
   await denied.click("#access");
+  await denied.waitForSelector("#access", { state: "hidden" });
+  assert.deepEqual(await deniedApp.get("prompts"), ["camera"]);
+  await denied.click("#audio-access");
   await denied.waitForFunction(() => document.getElementById("microphone").value);
   await denied.click("#start-video");
   await denied.waitForSelector("#video");
   assert.deepEqual(await selected(denied), await selected(page));
   assert.equal((await storage.preferences()).source.monitor, true);
+  assert.deepEqual(await deniedApp.get("prompts"), ["camera", "microphone"]);
+  // An input refresh must preserve a deliberate switch to video only.
+  await denied.click("#change-source");
+  await denied.waitForFunction(() => document.getElementById("microphone").value);
+  await denied.selectOption("#microphone", "");
+  const off = await denied.locator("#microphone option").first().elementHandle();
+  await denied.evaluate(() => navigator.mediaDevices.dispatchEvent(new Event("devicechange")));
+  await denied.waitForFunction(option => !option.isConnected, off);
+  assert.equal(await denied.inputValue("#microphone"), "");
+  await deniedApp.set({ grants: ["camera"] });
+  await denied.reload();
+  assert.equal((await denied.evaluate(() => window.roku.ready)).preview, true);
+  assert.equal(await denied.locator("#video").evaluate(v => v.srcObject.getAudioTracks().length), 0);
+  await deniedApp.set({ grants: [] });
+  await denied.reload();
+  assert.equal((await denied.evaluate(() => window.roku.ready)).preview, false);
+  await denied.evaluate(() => navigator.mediaDevices.dispatchEvent(new Event("devicechange")));
+  await sleep(650);
+  assert.deepEqual(await deniedApp.get("prompts"), ["camera", "microphone"]);
   await deniedApp.close();
   deniedApp = null;
   await page.bringToFront();
+  // A permission failure must not trigger a second attempt without audio.
+  await page.evaluate(() => { sessionStorage.denied = "true"; });
+  assert.equal((await reload()).preview, false);
+  await page.evaluate(() => navigator.mediaDevices.dispatchEvent(new Event("devicechange")));
+  await sleep(650);
+  assert.equal(await page.evaluate(() => window.opens.length), 1);
   await page.evaluate(() => {
+    delete sessionStorage.denied;
     sessionStorage.busy = "true";
     sessionStorage.mutedOnly = "true";
   });

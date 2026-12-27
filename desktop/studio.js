@@ -9,7 +9,7 @@ const remoteActions = new Set(["keypress", "keydown", "keyup", "text", "launch",
 /** Keep device, log and media lifetimes scoped to one Electron window. */
 export function createStudio({
   storage = createStorage(), control = createController(), info = probe,
-  scan = discover, logs = streamConsole, chooseDestination, emit = () => {}
+  scan = discover, logs = streamConsole, chooseDestination, media, emit = () => {}
 } = {}) {
   const captures = createCaptures(storage);
   let stopLogs, closing, scanning;
@@ -29,6 +29,7 @@ export function createStudio({
     switch (action) {
       case "preferences": return storage.preferences();
       case "preferences/update": return storage.preferences(body);
+      case "media/access": return media ? media.access(body) : null;
       case "device": return info(body.ip);
       case "discover":
         if (!body.subnets) return findDevices(body);

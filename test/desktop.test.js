@@ -3,12 +3,63 @@ import assert from "node:assert/strict";
 import { readdir, readFile, writeFile } from "node:fs/promises";
 import { join } from "node:path";
 import { createStudio } from "../desktop/studio.js";
+import { createMediaAccess } from "../desktop/media.js";
 import { readScenario, writeReport } from "../desktop/cli.js";
 import { createController } from "../roku/ecp.js";
 import { paths, storage } from "../checks/storage.js";
 import { createStorage } from "../desktop/storage.js";
 
 const ip = "192.168.1.17";
+
+test("macOS checks saved inputs silently and prompts only once for a selected track", async () => {
+  const prompts = [];
+  const states = { camera: "not-determined", microphone: "not-determined" };
+  const media = createMediaAccess({
+    getMediaAccessStatus: device => states[device],
+    async askForMediaAccess(device) {
+      prompts.push(device);
+      await Promise.resolve();
+      states[device] = "granted";
+      return true;
+    }
+  });
+  const cameraOnly = { video: true, audio: false, prompt: true };
+  assert.deepEqual(await media.access({ video: true, audio: true }), { camera: false, microphone: false });
+  assert.equal(media.granted("unknown"), false);
+  assert.deepEqual(prompts, []);
+  await Promise.all([media.access(cameraOnly), media.access(cameraOnly)]);
+  assert.equal(media.granted("video"), true);
+  assert.equal(media.granted("audio"), false);
+  assert.deepEqual(await media.access({ video: true, audio: true }), { camera: true, microphone: false });
+  await media.access(cameraOnly);
+  assert.deepEqual(prompts, ["camera"]);
+  await media.access({ audio: true, prompt: true });
+  assert.deepEqual(prompts, ["camera", "microphone"]);
+});
+
+test("macOS must confirm the grant even when Allow was clicked", async () => {
+  const prompts = [];
+  const media = createMediaAccess({
+    getMediaAccessStatus: () => "not-determined",
+    async askForMediaAccess(device) { prompts.push(device); return true; }
+  });
+  for (let i = 0; i < 2; i++) {
+    assert.deepEqual(await media.access({ video: true, audio: true, prompt: true }),
+      { camera: false, microphone: false });
+  }
+  assert.deepEqual(prompts, ["camera"]);
+});
+
+test("macOS does not re-prompt after denial or ask for audio when camera access fails", async () => {
+  const prompts = [];
+  const media = createMediaAccess({
+    getMediaAccessStatus: device => device === "camera" ? "denied" : "not-determined",
+    async askForMediaAccess(device) { prompts.push(device); return false; }
+  });
+  assert.deepEqual(await media.access({ video: true, audio: true, prompt: true }),
+    { camera: false, microphone: false });
+  assert.deepEqual(prompts, []);
+});
 
 test("desktop rejects unknown operations and arbitrary preview paths", async t => {
   const studio = createStudio({ storage });

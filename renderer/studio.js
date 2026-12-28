@@ -5,6 +5,7 @@ import { keyboardInput, releaseInput } from "./remote.js";
 import { initCapture, restoreSource, screenshot, startRecording, stopRecording } from "./capture.js";
 import { dataURL, readCapture } from "./gallery.js";
 import { initRunner, run, cancel } from "./automation.js";
+import { bindResize } from "./resize.js";
 
 /** Keep the setting in sync with the native window, including after a reload. */
 function bindAlwaysOnTop() {
@@ -46,6 +47,8 @@ function bindPanels() {
       save(id, !panel.hidden);
     };
   }
+  bindResize($("remote-resize"), "remote-width");
+  bindResize($("log-resize"), "console-height");
 }
 
 /** Populate the keyboard shortcut reference in the workspace. */

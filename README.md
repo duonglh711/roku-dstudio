@@ -72,6 +72,8 @@ Turn on **Settings → Always on top** to keep Roku DStudio visible while you wo
 
 ## Remote and channel shortcuts
 
+Drag the divider on the left edge of **Remote** to adjust its width. Drag right to make it narrower or left to make it wider. DStudio remembers the width for both **Remote** and **Apps**. Double-click the divider to restore the default.
+
 **Press and hold.** Tap a button to move once, or hold it with a mouse, touch, or keyboard to scroll through a long row. The button lights up while held. Release to stop. DStudio also releases the key when the window loses focus or after 30 seconds. Key repeat depends on the Roku and channel.
 
 **Pin a channel.** Open **Apps** and click the star next to a channel, or choose **Add channel shortcut** on the remote. Click a tile to launch it. Use the pencil to rename, replace, or remove a shortcut. Each Roku has its own shortcuts, with four tiles per page.

@@ -1,6 +1,5 @@
-import { $, api, download, icon, notify, timestamp } from "./ui.js";
+import { $, api, download, icon, notify, read, save, timestamp } from "./ui.js";
 import { bindViewport, filterEntries, format, renderRows } from "./console/viewport.js";
-import { bindConsoleLayout } from "./console/layout.js";
 
 const LOG_LIMIT = 5000;
 const entries = [];
@@ -87,9 +86,27 @@ export function startLogs(ip) {
   });
 }
 
+/** Recalculate wrapped rows immediately, even when the viewport itself stays the same size. */
+function bindLogFont() {
+  const font = $("log-font");
+  const lines = $("lines");
+  function applyFont() {
+    lines.style.fontSize = font.value ? font.value + "px" : "";
+    lines.style.lineHeight = font.value ? "1.45" : "";
+    render();
+  }
+  font.value = read(font.id, "");
+  if (font.selectedIndex < 0) font.value = "";
+  applyFont();
+  font.onchange = () => {
+    applyFont();
+    save(font.id, font.value);
+  };
+}
+
 /** Bind the console toolbar and connect the scrolling viewport to the log buffer. */
 export function initConsole(getDevice) {
-  bindConsoleLayout(render);
+  bindLogFont();
   bindViewport(render);
   // Connect or disconnect the stream, prompting for a device if necessary.
   $("stream").onclick = () => {

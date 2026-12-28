@@ -91,7 +91,7 @@ nav button.current, .tabs button.current { color: #b398ff; }
 main {
   --workspace-height: calc(100dvh - var(--header) - 1px - 2 * var(--gap));
   --log-height: 13.25rem;
-  --preview-height: max(29rem, var(--workspace-height) - var(--gap) - var(--log-height));
+  --preview-height: max(29rem, var(--workspace-height) - var(--gap) - min(var(--log-height), var(--console-height, 100vh)));
   /* Only the picture is 16:9. The toolbar and both panel borders sit outside it. */
   --preview-width: calc((var(--preview-height) - var(--toolbar) - 2px) * 16 / 9 + 2px);
   height: calc(var(--workspace-height) + 2 * var(--gap));
@@ -239,29 +239,50 @@ input::placeholder, textarea::placeholder { color: #85899e; }
 .field { min-width: 0; color: #8f93a6; }
 .field:focus-within { border-color: #9868fa; }
 .field input:not([type=checkbox]) { background: transparent; color: #eeeef7; border: 0; padding: 0; outline: none; width: 100%; height: 100%; }
-#console { grid-column: 1/-1; background: #101117; container-type: inline-size; }
+#console {
+  grid-column: 1/-1; background: #101117; container-type: inline-size;
+  position: relative; overflow: visible; min-height: 0;
+}
+#log-resize {
+  position: absolute; left: 0; right: 0; bottom: 100%; height: var(--gap);
+  display: grid; place-items: center; cursor: ns-resize; touch-action: none; user-select: none;
+  outline-offset: -2px;
+}
+#log-resize::before { content: ""; width: 3.5rem; height: 3px; border-radius: 2px; background: #55586b; }
+#log-resize:is(:hover, :focus-visible, :active)::before { background: var(--accent); }
+#console.expanded #log-resize { display: none; }
 h2 { font-size: 1rem; letter-spacing: -.025em; font-weight: 620; gap: .65rem; }
 h2 svg { color: var(--accent); width: 1.3rem; height: 1.3rem; }
 .count { display: inline-block; font-size: .72rem; font-weight: 600; background: #2a2b39; color: #bfc1d1; border-radius: .38rem; padding: .12rem .43rem; }
-.log-tools { border-bottom: 1px solid var(--line); background: var(--surface); padding: .68rem 1.12rem; gap: .3rem; }
-.log-tools .field { width: 14rem; }
-.log-tools select, .log-tools .field { height: 2.05rem; font-size: .82rem; margin-right: .45rem; }
-.log-tools select { background: #1c1d27; color: #d4d5e2; padding-inline: .6rem; }
-.log-tools .icon { width: 1.93rem; height: 1.93rem; }
-.log-tools svg:not(h2 svg) { width: 1.05rem; height: 1.05rem; }
+.log-tools {
+  border-bottom: 1px solid var(--line); background: var(--surface); border-radius: var(--radius) var(--radius) 0 0;
+  padding: .2rem .7rem; gap: .25rem; --control-height: 1.6rem;
+}
+.log-tools h2 { font-size: .84rem; gap: .45rem; }
+.log-tools svg { width: 1rem; height: 1rem; }
+.log-tools .field { width: min(14rem, 26cqw); gap: .35rem; }
+.log-tools select, .log-tools .field {
+  height: var(--control-height); font-size: .78rem; padding-inline: .5rem; margin-right: .2rem; border-radius: .4rem;
+}
+.log-tools .field input { font-size: inherit; }
+.log-tools select { background: #1c1d27; color: #d4d5e2; }
+.log-tools .icon { width: 1.8rem; height: var(--control-height); }
+.log-tools .bar { height: 1rem; }
 #lines, code, textarea { font-family: "SFMono-Regular", Consolas, "Liberation Mono", monospace; }
-#lines { overflow: auto; overflow-anchor: none; flex: 1; font-size: .83rem; color: #c8cbd9; padding: .65rem 1.2rem; line-height: 1.8; }
+#lines { overflow: auto; overflow-anchor: none; flex: 1; font-size: .83rem; color: #c8cbd9; padding: .25rem .7rem; line-height: 1.8; }
 .entry { display: grid; grid-template-columns: 13ch 9ch minmax(0,1fr); align-items: baseline; gap: 1rem; }
 .entry time { color: #81859a; font-variant-numeric: tabular-nums; }
-.entry strong { color: #ae91fc; text-transform: uppercase; font-size: .76rem; letter-spacing: .025em; font-weight: 600; }
+.entry strong { color: #ae91fc; text-transform: uppercase; font-size: .92em; letter-spacing: .025em; font-weight: 600; }
 .entry .Device, .entry .Remote { color: #64b7fa; }
 .entry .Capture, .entry .Test { color: #43d9bc; }
 .entry .Roku { color: #de9efc; }
 .entry .Warning { color: #ffc170; }
 .entry .Error, .error { color: #ff858f; }
 .entry span { white-space: pre-wrap; overflow-wrap: anywhere; }
-.log-footer { border-top: 1px solid #252632; font-size: .78rem; color: var(--muted); padding: .48rem 1.22rem; }
+.log-footer { border-top: 1px solid #252632; font-size: .78rem; color: var(--muted); padding: .3rem 1.22rem; }
 .log-footer button { padding: 0; height: auto; font-weight: 400; }
+.log-font { margin-right: .65rem; }
+#log-font { height: 1.55rem; padding-inline: .35rem; font-size: inherit; color: #d4d5e2; }
 .check { flex-direction: row; font-size: inherit; }
 input[type=checkbox] { margin: 0; accent-color: var(--purple); width: .95rem; height: .95rem; }
 * { scrollbar-width: thin; scrollbar-color: #3c3d50 transparent; }
@@ -348,11 +369,20 @@ textarea { line-height: 1.5; min-height: 12rem; height: 32vh; resize: vertical; 
   main:has(#side[hidden]) { --log-height: 10rem; }
   #remote { padding-block: .75rem; gap: .55rem; }
   .tabs { height: 3.1rem; }
-  .log-tools { padding-block: .5rem; }
   .log-footer { padding-block: .35rem; }
 }
 @media (min-width: 781px) {
-  #side { contain: size; min-height: 29rem; }
+  #side { contain: size; }
+  main:has(#console:not([hidden], .expanded)) {
+    /* Keep the console wide as the picture shrinks, even on short windows. */
+    --room: calc(var(--workspace-height) - var(--gap) - var(--console-height, 10rem));
+    &.resized { grid-template-rows: minmax(0, 1fr) var(--console-height); }
+    #monitor:not(:fullscreen) {
+      max-width: min(var(--preview-width), (var(--room) - var(--toolbar) - 2px) * 16 / 9 + 2px);
+    }
+    #side { min-height: min(29rem, var(--room)); overflow-y: auto; }
+    #remote { min-height: calc(25.5rem - 2px); }
+  }
   main:has(#console[hidden]) { --preview-height: max(29rem, var(--workspace-height)); grid-template-rows: minmax(29rem,1fr); }
   main:has(#console.expanded) { --preview-height: clamp(17rem, var(--workspace-height) * .4,26rem); }
   main:has(#console.expanded):not(:has(#side[hidden])) { grid-template-columns: minmax(0, 1fr) var(--remote); }
@@ -393,6 +423,8 @@ textarea { line-height: 1.5; min-height: 12rem; height: 32vh; resize: vertical; 
   #monitor { flex: 0 0 auto; }
   #side { flex: 1 0 34rem; }
   #console { flex: 1 0 19rem; }
+  main.resized #console:not(.expanded) { flex: 0 0 var(--console-height); }
+  #log-resize { top: 100%; bottom: auto; }
   main:has(#console.expanded) #side { order: 1; }
   #console.expanded { flex-basis: max(24rem,65dvh); }
   #remote { width: min(100%,26rem); align-self: center; }
@@ -403,7 +435,7 @@ textarea { line-height: 1.5; min-height: 12rem; height: 32vh; resize: vertical; 
   .camera svg { width: 1.7rem; }
   #signal, #record-time { top: .6rem; left: .6rem; font-size: .6rem; }
   #record-time { left: auto; right: .6rem; }
-  #lines { padding: .55rem; font-size: .76rem; }
+  #lines { padding-inline: .55rem; font-size: .76rem; }
   .entry { grid-template-columns: 8ch 8ch minmax(0,1fr); gap: .55rem; }
   .entry time { overflow: hidden; white-space: nowrap; }
 }
@@ -425,11 +457,11 @@ textarea { line-height: 1.5; min-height: 12rem; height: 32vh; resize: vertical; 
   .toolbar .plain { gap: .1rem; padding-inline: .5rem; }
   .toolbar .bar { display: none; }
 }
-@container (max-width: 50rem) {
-  .log-tools { flex-wrap: wrap; padding: .7rem; gap: .25rem; }
-  .log-tools .field, .log-tools select { order: 1; margin: .3rem 0 0; }
+@container (max-width: 40rem) {
+  .log-tools { flex-wrap: wrap; padding: .3rem .5rem; }
+  .log-tools .field, .log-tools select { order: 1; margin: 0; }
   .log-tools .field { flex: 1 0 56%; }
-  .log-tools select { flex: 1; }
+  .log-tools select { flex: 1; min-width: 5.6rem; }
 }
 @media (max-width: 600px) {
   .brand { font-size: 1.05rem; gap: .35rem; }
@@ -447,6 +479,9 @@ textarea { line-height: 1.5; min-height: 12rem; height: 32vh; resize: vertical; 
   .wide .control { padding-inline: .45rem; }
 }
 @media (max-width: 440px) {
+  .log-footer { padding-inline: .5rem; gap: .3rem; }
+  .log-font { margin-right: .25rem; }
+  .log-font span { display: none; }
   nav > button svg { display: none; }
   .panel-switches button { width: 1.85rem; }
 }

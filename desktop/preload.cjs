@@ -19,6 +19,7 @@ contextBridge.exposeInMainWorld("studio", {
   onLogs: callback => subscribe("studio:logs", callback),
   // Receive incremental results during a manual scan.
   onDiscovery: callback => subscribe("studio:discovery", callback),
+  setAlwaysOnTop: enabled => ipcRenderer.invoke("studio:always-on-top", enabled),
   // Choose a capture directory using the native dialog.
   chooseFolder: () => ipcRenderer.invoke("captures:folder", "choose"),
   // Reveal only the configured capture folder.

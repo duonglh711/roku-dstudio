@@ -51,6 +51,11 @@ export function bindStudio(win, entry, { storage, job, finish, createControl, ..
     try { return { result: await studio.invoke(action, body) }; }
     catch (error) { return { error: error.message }; }
   });
+  ipcMain.handle("studio:always-on-top", (event, enabled) => {
+    if (!trusted(event) || typeof enabled !== "boolean") throw new Error("Invalid window preference.");
+    win.setAlwaysOnTop(enabled);
+    if (win.isAlwaysOnTop() !== enabled) throw new Error("Window preference was not applied.");
+  });
   let started = false;
   ipcMain.handle("studio:startup", event => {
     if (!trusted(event)) throw new Error("Invalid studio window.");

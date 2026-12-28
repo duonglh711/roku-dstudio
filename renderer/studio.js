@@ -1,10 +1,30 @@
-import { $, initUI, node, read, save } from "./ui.js";
+import { $, initUI, node, notify, read, save } from "./ui.js";
 import { initConsole, getLogs, log, startLogs, stopLogs } from "./console.js";
 import { initDevice, restoreDevice, connect, disconnect, getDevice, discover, press, hold, type, launch, active, apps } from "./device.js";
 import { keyboardInput, releaseInput } from "./remote.js";
 import { initCapture, restoreSource, screenshot, startRecording, stopRecording } from "./capture.js";
 import { dataURL, readCapture } from "./gallery.js";
 import { initRunner, run, cancel } from "./automation.js";
+
+/** Keep the setting in sync with the native window, including after a reload. */
+function bindAlwaysOnTop() {
+  const input = $("always-on-top");
+  async function apply(enabled) {
+    input.disabled = true;
+    try {
+      await window.studio.setAlwaysOnTop(enabled);
+      input.checked = enabled;
+      save(input.id, enabled);
+    } catch {
+      input.checked = !enabled;
+      notify("Could not change Always on top.");
+    } finally {
+      input.disabled = false;
+    }
+  }
+  input.onchange = () => apply(input.checked);
+  if (read(input.id, false) === true) apply(true);
+}
 
 /** Restore the panel layout and persist visibility changes. */
 function bindPanels() {
@@ -71,6 +91,7 @@ function showWorkspace(event) {
 }
 
 initUI();
+bindAlwaysOnTop();
 bindPanels();
 initConsole(getDevice);
 initDevice();

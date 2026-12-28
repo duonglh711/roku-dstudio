@@ -1,5 +1,6 @@
 import { $, api, download, icon, notify, timestamp } from "./ui.js";
 import { bindViewport, filterEntries, format, renderRows } from "./console/viewport.js";
+import { bindConsoleLayout } from "./console/layout.js";
 
 const LOG_LIMIT = 5000;
 const entries = [];
@@ -88,6 +89,7 @@ export function startLogs(ip) {
 
 /** Bind the console toolbar and connect the scrolling viewport to the log buffer. */
 export function initConsole(getDevice) {
+  bindConsoleLayout(render);
   bindViewport(render);
   // Connect or disconnect the stream, prompting for a device if necessary.
   $("stream").onclick = () => {

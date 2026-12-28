@@ -3,6 +3,7 @@ import { initConsole, getLogs, log, startLogs, stopLogs } from "./console.js";
 import { initDevice, restoreDevice, connect, disconnect, getDevice, discover, press, hold, type, launch, active, apps } from "./device.js";
 import { keyboardInput, releaseInput } from "./remote.js";
 import { initCapture, restoreSource, screenshot, startRecording, stopRecording } from "./capture.js";
+import { captureControl, initCaptureShortcuts } from "./capture/shortcuts.js";
 import { dataURL, readCapture } from "./gallery.js";
 import { initRunner, run, cancel } from "./automation.js";
 import { bindResize } from "./resize.js";
@@ -56,7 +57,7 @@ function renderBindings() {
   for (const [action, keys] of [
     ["Navigate", "← ↑ ↓ →"], ["Select", "Enter"], ["Go back", "Esc / Backspace"], ["Home", "Home"],
     ["Play / pause", "Space"], ["Rewind / forward", "[  ]"], ["Options", "*"],
-    ["Screenshot", "S"], ["Record / stop", "R"], ["Fullscreen", "F"], ["Search logs", "Ctrl / ⌘ + K"]
+    ["Fullscreen", "F"], ["Search logs", "Ctrl / ⌘ + K"]
   ]) {
     const line = node("div", action, "line");
     line.append(node("kbd", keys));
@@ -77,12 +78,14 @@ function handleShortcut(event) {
     if ($("console").hidden) $("toggle-logs").click();
     return $("search").focus();
   }
-  if (event.metaKey || event.ctrlKey || event.altKey || event.target.closest("input,textarea,select,[contenteditable]")) return;
-  const control = { s: "shot", r: "record", f: "fullscreen" }[event.key.toLowerCase()];
+  if (event.target.closest("input,textarea,select,[contenteditable]")) return;
+  const modified = event.metaKey || event.ctrlKey || event.altKey;
+  const fullscreen = !modified && event.key.toLowerCase() === "f";
+  const control = fullscreen ? "fullscreen" : captureControl(event);
   if (control) {
     event.preventDefault();
     if (!event.repeat) $(control).click();
-  } else keyboardInput(event);
+  } else if (!modified) keyboardInput(event);
 }
 
 /** Return to the remote view and collapse an expanded console. */
@@ -99,6 +102,7 @@ bindPanels();
 initConsole(getDevice);
 initDevice();
 initCapture();
+initCaptureShortcuts();
 initRunner();
 renderBindings();
 document.addEventListener("keydown", handleShortcut);

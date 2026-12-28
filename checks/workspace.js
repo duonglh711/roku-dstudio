@@ -48,6 +48,50 @@ async function verifyClipboardImage(page, message = "Screenshot saved and copied
   assert.deepEqual(dimensions, [1280, 720]);
 }
 
+/** Check editing, persistence and reset before a video source is connected. */
+async function verifyCaptureShortcuts(page) {
+  await page.keyboard.press("s");
+  await page.keyboard.press("r");
+  assert.ok(await page.locator("#source").isHidden());
+  await page.focus("#search");
+  await page.keyboard.press("Control+s");
+  assert.ok(await page.locator("#source").isHidden());
+  await page.click("[data-open=settings]");
+  await page.uncheck("#hotkeys");
+  await page.click("#settings .close");
+  await page.keyboard.press("Control+s");
+  assert.ok(await page.locator("#source").isHidden());
+  await page.click("[data-open=settings]");
+  await page.check("#hotkeys");
+  await page.click("#settings [data-open=shortcuts]");
+  await page.click("#record-shortcut");
+  await page.keyboard.press("Escape");
+  assert.ok(await page.locator("#shortcuts").isVisible());
+  assert.equal(await page.textContent("#record-shortcut"), "Ctrl+R");
+  await page.click("#shot-shortcut");
+  await page.keyboard.press("Control+r");
+  assert.match(await page.textContent("#toast"), /already in use/);
+  await page.keyboard.press("Control+Shift+p");
+  await page.click("#record-shortcut");
+  await page.keyboard.press("F8");
+  await page.reload();
+  await page.waitForSelector("#lines .entry");
+  assert.equal(await page.getAttribute("#shot", "title"), "Screenshot (Ctrl+Shift+P)");
+  assert.equal(await page.getAttribute("#record", "title"), "Record / stop (F8)");
+  await page.keyboard.press("Control+s");
+  assert.ok(await page.locator("#source").isHidden());
+  for (const keys of ["Control+Shift+p", "F8"]) {
+    await page.keyboard.press(keys);
+    await page.click("#source .close");
+  }
+  await page.click("[data-open=settings]");
+  await page.click("#settings [data-open=shortcuts]");
+  await page.click("#reset-shortcuts");
+  assert.equal(await page.textContent("#shot-shortcut"), "Ctrl+S");
+  assert.equal(await page.textContent("#record-shortcut"), "Ctrl+R");
+  await page.click("#shortcuts .close");
+}
+
 const desktop = await launch("workspace");
 try {
   const { page } = desktop;
@@ -57,6 +101,7 @@ try {
   page.on("console", msg => { if (msg.type() === "error") { console.error(msg.text()); errors.push(msg.text()); } });
   await page.goto(entry);
   await page.waitForSelector("#lines .entry");
+  await verifyCaptureShortcuts(page);
   for (const [width,height] of [[390,844],[320,650],[820,900],[1024,768],[1280,720],[1920,1080],[3000,1800],[3840,2160],[1512,880]]) {
     await page.setViewportSize({width, height});
     const layout = await page.evaluate(() => {
@@ -129,9 +174,10 @@ try {
   await verifyClipboardImage(page, "Image copied to clipboard.");
   await page.click("#gallery .close");
   await page.evaluate(() => navigator.clipboard.writeText("unchanged"));
-  await page.click("#record");
+  await page.keyboard.press("Control+r");
+  await page.waitForSelector("#record.recording");
   await page.waitForTimeout(800);
-  await page.click("#record");
+  await page.keyboard.press("Control+r");
   await page.waitForFunction(() => document.getElementById("media-count").textContent === "2");
   await page.screenshot({ path: dir + "/video.png" });
   await page.click("#automation");
@@ -176,7 +222,7 @@ try {
       document.getElementById("toast").textContent = "";
       return navigator.clipboard.writeText("test");
     });
-    await page.keyboard.press("s");
+    await page.keyboard.press("Control+s");
     await verifyClipboardImage(page);
     await page.click("#captures");
     assert.ok((await page.locator("#files img").first().getAttribute("alt")).endsWith("." + format.toLowerCase()));

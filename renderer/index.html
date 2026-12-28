@@ -48,8 +48,8 @@
         </div>
       </div>
       <div class="toolbar">
-        <button id="shot" class="control" title="Screenshot (S)"><i data-icon="Camera"></i><span>Screenshot</span></button>
-        <button id="record" class="control" title="Record (R)"><span class="dot red"></span><span id="record-label">Record</span></button>
+        <button id="shot" class="control"><i data-icon="Camera"></i><span>Screenshot</span></button>
+        <button id="record" class="control"><span class="dot red"></span><span id="record-label">Record</span></button>
         <div class="grow"></div>
         <button class="icon" id="change-source" title="Change source" hidden><i data-icon="Cable"></i></button>
         <div id="audio-control">
@@ -255,6 +255,12 @@
   </dialog>
   <dialog id="shortcuts">
     <h2><i data-icon="Keyboard"></i>Keyboard shortcuts</h2>
+    <div class="line">Screenshot<button class="control" id="shot-shortcut"></button></div>
+    <div class="line">Record / stop<button class="control" id="record-shortcut"></button></div>
+    <div class="line">
+      <p class="hint">Select a shortcut and press new keys. Press Esc to cancel.</p>
+      <button class="plain" id="reset-shortcuts">Reset defaults</button>
+    </div>
     <div id="bindings"></div>
     <p class="hint">Press and hold a remote button or its keyboard shortcut for up to 30 seconds. Release to stop.</p>
     <p class="hint">Shortcuts pause while typing or using a dialog. Toggle them in Settings.</p>

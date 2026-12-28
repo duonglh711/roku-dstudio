@@ -21,6 +21,7 @@ export async function launch(mode, { real = false, args = [] } = {}) {
   page.setDefaultTimeout(6000);
   return {
     page,
+    isAlwaysOnTop: () => app.evaluate(() => globalThis.fixtureWindow.isAlwaysOnTop()),
     // Read only the requested field from the fake device.
     get: key => app.evaluate((_, key) => globalThis.fixture[key], key),
     // Change the simulated network or device state.

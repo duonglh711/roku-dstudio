@@ -115,6 +115,8 @@
       </div>
     </section>
     <section id="console" class="panel" aria-label="Console">
+      <div id="log-resize" role="separator" aria-orientation="horizontal" aria-controls="console" tabindex="0"
+        aria-label="Console height" title="Drag to resize console · Double-click to reset"></div>
       <div class="log-tools">
         <h2><i data-icon="SquareTerminal"></i>Console <span id="count" class="count">0</span></h2>
         <div class="grow"></div>
@@ -134,6 +136,14 @@
       <div class="log-footer">
         <button id="stream" title="Toggle Roku console"><span class="dot"></span><span id="log-status">Roku logs offline</span></button>
         <div class="grow"></div>
+        <label class="check log-font"><span>Font</span>
+          <select id="log-font" aria-label="Log font size" title="Log font size">
+            <option value="">Auto</option>
+            <option value="10">10 px</option><option value="11">11 px</option><option value="12">12 px</option>
+            <option value="13">13 px</option><option value="14">14 px</option><option value="16">16 px</option>
+            <option value="18">18 px</option>
+          </select>
+        </label>
         <label class="check"><input type="checkbox" id="scroll" checked>Auto-scroll</label>
       </div>
     </section>
@@ -217,6 +227,7 @@
   </dialog>
   <dialog id="settings">
     <h2><i data-icon="Settings"></i>Settings</h2>
+    <label class="check"><input type="checkbox" id="always-on-top">Always on top</label>
     <label class="check"><input type="checkbox" id="restore-source" checked disabled>Reopen last capture source on startup</label>
     <label class="check"><input type="checkbox" id="restore-device" checked disabled>Reconnect last Roku on startup</label>
     <label class="check"><input type="checkbox" id="hotkeys" data-local checked>Keyboard shortcuts</label>

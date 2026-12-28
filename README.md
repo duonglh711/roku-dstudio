@@ -47,6 +47,8 @@ npm start
 
 Roku DStudio opens in a single Electron window. The app loads its files locally and connects directly to your Roku. You do not need Chrome or a separate server. Closing the window stops the app and releases the capture card. `npm run desktop` is also supported.
 
+Turn on **Settings → Always on top** to keep Roku DStudio visible while you work in another app.
+
 ## Connect a Roku and select a source
 
 <p align="center">
@@ -90,6 +92,8 @@ The console streams [BrightScript output](https://developer.roku.com/dev/docs/de
 ![Console filtered by Player, showing playback events and a low-buffer warning](docs/screenshots/logs.png)
 
 The console retains the latest 5,000 entries. Pausing freezes the display while new messages continue to arrive. Click the connection status in the lower-left corner to reconnect, or expand the console to inspect a longer trace.
+
+Drag the divider above **Console** to adjust its height. Double-click the divider to restore the automatic layout. Choose a smaller **Font** next to **Auto-scroll** to fit more lines, or select **Auto** to follow the window size. DStudio remembers these choices when you reopen it.
 
 ## Capture screenshots and video
 

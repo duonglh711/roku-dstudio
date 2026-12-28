@@ -26,7 +26,7 @@ const before = node("div"), after = node("div");
 const mounted = new Map();
 const view = [], offsets = [0];
 let heights = new WeakMap(), processed = 0;
-let lastTop = 0, lastWidth = 0, lastHeight = 0, following = true;
+let lastTop = 0, lastWidth = 0, lastHeight = 0, lastLineHeight = 0, following = true;
 lines.append(before, after);
 
 /** Find the row at a scroll offset by binary search over cumulative heights. */
@@ -109,10 +109,11 @@ export function renderRows(data, { paused, reset, append }) {
   const anchor = view[index];
   const shift = lines.scrollTop - (offsets[index] - offsets[0]);
   const lineHeight = parseFloat(getComputedStyle(lines).lineHeight);
-  const resized = lastWidth !== lines.clientWidth || lastHeight !== lineHeight;
+  const resized = lastWidth !== lines.clientWidth || lastLineHeight !== lineHeight;
+  lastHeight = lines.clientHeight;
   if (resized) {
     lastWidth = lines.clientWidth;
-    lastHeight = lineHeight;
+    lastLineHeight = lineHeight;
     heights = new WeakMap();
   }
   if (reset) following = true;
@@ -123,7 +124,7 @@ export function renderRows(data, { paused, reset, append }) {
   // Scrolling usually leaves the anchor in place. Only search after rows have rolled off.
   let pos = bottom || reset || !anchor ? -1 : index;
   if (pos >= 0 && view[pos] !== anchor) pos = view.indexOf(anchor);
-  const visible = Math.ceil(lines.clientHeight / lineHeight);
+  const visible = Math.ceil(lastHeight / lineHeight);
   const start = Math.max(0, (bottom ? view.length - visible : pos) - OVERSCAN);
   const end = Math.min(view.length, start + visible + 2 * OVERSCAN);
   mountRows(start, end);
@@ -140,7 +141,10 @@ export function bindViewport(render) {
   // Resume automatic scrolling only when the user reaches the bottom.
   lines.onscroll = () => {
     if ($("console").hidden || lines.scrollTop === lastTop) return;
-    following = lines.scrollTop + lines.clientHeight >= lines.scrollHeight - 2;
+    // Chromium may clamp scrollTop during layout before ResizeObserver runs.
+    if (lines.clientWidth === lastWidth && lines.clientHeight === lastHeight) {
+      following = lines.scrollTop + lastHeight >= lines.scrollHeight - 2;
+    }
     render();
   };
   $("search").oninput = $("filter").onchange = () => render({ reset: true });

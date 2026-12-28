@@ -97,7 +97,9 @@ main {
   height: calc(var(--workspace-height) + 2 * var(--gap));
   padding-block: var(--gap);
   display: grid; gap: var(--gap); justify-content: center;
-  grid-template-columns: minmax(0, var(--preview-width)) var(--remote);
+  /* Keep the right edge fixed when resizing a centered workspace. */
+  --side-width: var(--remote-width, var(--remote));
+  grid-template-columns: minmax(0, calc(var(--preview-width) + var(--remote) - var(--side-width))) var(--side-width);
   grid-template-rows: auto minmax(10rem, 1fr);
 }
 main:has(#side[hidden]) { grid-template-columns: minmax(0,1fr); --log-height: 11.5rem; }
@@ -243,14 +245,19 @@ input::placeholder, textarea::placeholder { color: #85899e; }
   grid-column: 1/-1; background: #101117; container-type: inline-size;
   position: relative; overflow: visible; min-height: 0;
 }
-#log-resize {
-  position: absolute; left: 0; right: 0; bottom: 100%; height: var(--gap);
-  display: grid; place-items: center; cursor: ns-resize; touch-action: none; user-select: none;
-  outline-offset: -2px;
+#log-resize, #remote-resize {
+  display: grid; place-items: center; touch-action: none; user-select: none; outline-offset: -2px;
 }
-#log-resize::before { content: ""; width: 3.5rem; height: 3px; border-radius: 2px; background: #55586b; }
-#log-resize:is(:hover, :focus-visible, :active)::before { background: var(--accent); }
-#console.expanded #log-resize { display: none; }
+#log-resize { position: absolute; left: 0; right: 0; bottom: 100%; height: var(--gap); cursor: ns-resize; }
+#remote-resize {
+  grid-area: 1 / 2; justify-self: start; width: var(--gap); transform: translateX(-100%); cursor: ew-resize;
+}
+#log-resize::before, #remote-resize::before {
+  content: ""; width: 3.5rem; height: 3px; border-radius: 2px; background: #55586b;
+}
+#remote-resize::before { width: 3px; height: 3.5rem; }
+:is(#log-resize, #remote-resize):is(:hover, :focus-visible, :active)::before { background: var(--accent); }
+#console.expanded #log-resize, #side[hidden] + #remote-resize { display: none; }
 h2 { font-size: 1rem; letter-spacing: -.025em; font-weight: 620; gap: .65rem; }
 h2 svg { color: var(--accent); width: 1.3rem; height: 1.3rem; }
 .count { display: inline-block; font-size: .72rem; font-weight: 600; background: #2a2b39; color: #bfc1d1; border-radius: .38rem; padding: .12rem .43rem; }
@@ -372,7 +379,7 @@ textarea { line-height: 1.5; min-height: 12rem; height: 32vh; resize: vertical; 
   .log-footer { padding-block: .35rem; }
 }
 @media (min-width: 781px) {
-  #side { contain: size; }
+  #side { grid-area: 1 / 2; contain: size; container: controls / inline-size; }
   main:has(#console:not([hidden], .expanded)) {
     /* Keep the console wide as the picture shrinks, even on short windows. */
     --room: calc(var(--workspace-height) - var(--gap) - var(--console-height, 10rem));
@@ -385,14 +392,14 @@ textarea { line-height: 1.5; min-height: 12rem; height: 32vh; resize: vertical; 
   }
   main:has(#console[hidden]) { --preview-height: max(29rem, var(--workspace-height)); grid-template-rows: minmax(29rem,1fr); }
   main:has(#console.expanded) { --preview-height: clamp(17rem, var(--workspace-height) * .4,26rem); }
-  main:has(#console.expanded):not(:has(#side[hidden])) { grid-template-columns: minmax(0, 1fr) var(--remote); }
-  main:has(#console.expanded) #side { grid-row: 1 / 3; grid-column: 2; }
+  main:has(#console.expanded):not(:has(#side[hidden])) { grid-template-columns: minmax(0, 1fr) var(--side-width); }
+  main:has(#console.expanded) :is(#side, #remote-resize) { grid-row: 1 / 3; }
   #console.expanded { grid-column: 1; }
   main:has(#console[hidden], #console.expanded) #remote {
-    grid-template-rows: 1fr min(19rem,35dvh) repeat(3,1fr) 1.25fr;
+    grid-template-rows: 1fr min(19rem,35dvh,100cqw) repeat(3,1fr) 1.25fr;
     gap: clamp(.65rem,1.8dvh,1.8rem); padding-block: clamp(1rem,2.4dvh,2rem);
   }
-  main:has(#console[hidden], #console.expanded) #dial { max-height: calc(var(--remote) - 3.2rem); }
+  main:has(#console[hidden], #console.expanded) #dial { max-height: calc(100cqw - var(--dial-inset, 3rem)); }
 }
 @media (max-width: 679px), (min-width: 991px) and (max-width: 1279px) {
   .panel-switches button { width: 2.1rem; padding: 0; }
@@ -422,6 +429,7 @@ textarea { line-height: 1.5; min-height: 12rem; height: 32vh; resize: vertical; 
   main { display: flex; flex-direction: column; min-height: calc(100dvh - var(--header) - 1px); height: auto; --preview-height: max(14rem, var(--workspace-height)); }
   #monitor { flex: 0 0 auto; }
   #side { flex: 1 0 34rem; }
+  #remote-resize { display: none; }
   #console { flex: 1 0 19rem; }
   main.resized #console:not(.expanded) { flex: 0 0 var(--console-height); }
   #log-resize { top: 100%; bottom: auto; }
@@ -438,6 +446,25 @@ textarea { line-height: 1.5; min-height: 12rem; height: 32vh; resize: vertical; 
   #lines { padding-inline: .55rem; font-size: .76rem; }
   .entry { grid-template-columns: 8ch 8ch minmax(0,1fr); gap: .55rem; }
   .entry time { overflow: hidden; white-space: nowrap; }
+}
+@container controls (max-width: 18rem) {
+  .tabs { padding-inline: .65rem; gap: .6rem; }
+  .tabs button:not(.icon) { font-size: .82rem; gap: .35rem; }
+  #remote, #apps { padding-inline: .65rem; }
+  #dial { --dial-inset: 1.4rem; max-height: calc(100cqw - var(--dial-inset)); }
+  .row { gap: .4rem; }
+  .row button { padding-inline: .25rem; }
+  #type, #quick-launch, #channel-tiles { gap: .3rem; }
+  #type .field > svg { display: none; }
+  #type .field { padding-left: .4rem; gap: .15rem; }
+  #type .primary { padding-inline: .5rem; }
+  #manage-shortcuts:not(.icon) { padding-inline: .2rem; font-size: .78rem; gap: .3rem; }
+  #quick-launch .icon { width: 1.6rem; }
+}
+@container controls (max-width: 15rem) {
+  .tabs button:not(.icon) svg { display: none; }
+  #type input { font-size: .75rem; text-overflow: ellipsis; }
+  #app-list .app-launch { gap: .25rem; padding-inline: 0; }
 }
 @container preview (max-width: 42rem) {
   .toolbar { gap: .3rem; padding-inline: .7rem; }

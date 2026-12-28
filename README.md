@@ -107,7 +107,9 @@ Drag the divider above **Console** to adjust its height. Double-click the divide
 
 ## Keyboard shortcuts
 
-Keyboard controls work while the app has focus, even when the **Remote** panel is hidden. You can turn them on or off in **Settings → Keyboard shortcuts**.
+Keyboard controls work while the app has focus, even when the **Remote** panel is hidden. Use the **Keyboard shortcuts** checkbox in **Settings** to turn them on or off.
+
+To change a capture shortcut, open **Settings → Keyboard shortcuts**, click the key combination next to **Screenshot** or **Record / stop**, then press the new keys. Changes are saved automatically. Choose **Reset defaults** to restore both shortcuts.
 
 | Action | Key |
 | --- | --- |
@@ -118,8 +120,8 @@ Keyboard controls work while the app has focus, even when the **Remote** panel i
 | Play or pause | **Space** |
 | Rewind or fast-forward | **[** or **]** |
 | Options | **\*** |
-| Take a screenshot | **S** |
-| Start or stop recording | **R** |
+| Take a screenshot | **Ctrl+S** |
+| Start or stop recording | **Ctrl+R** |
 | Toggle fullscreen | **F** |
 | Search logs | **Ctrl+K** on Windows or **⌘K** on macOS |
 
